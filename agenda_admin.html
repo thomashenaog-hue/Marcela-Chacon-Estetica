@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda tu cita 💅</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #ffe4ec, #fcd8e6);
+      color: #333;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin-top: 40px;
+      font-size: 2em;
+      color: #d63384;
+      text-align: center;
+    }
+
+    form {
+      background: #fff;
+      padding: 25px 35px;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      width: 320px;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    input, select {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 0.95em;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: #d63384;
+    }
+
+    button {
+      background-color: #d63384;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #b12b6c;
+    }
+
+    .citas {
+      width: 90%;
+      max-width: 500px;
+      margin-top: 40px;
+    }
+
+    .cita {
+      background: #fff;
+      margin-bottom: 15px;
+      padding: 15px 20px;
+      border-radius: 15px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .cita span {
+      flex: 1 1 60%;
+    }
+
+    .eliminar {
+      background-color: #ff7070;
+      border: none;
+      color: white;
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 0.9em;
+      display: none; /* oculto por defecto */
+    }
+
+    .mensaje {
+      position: fixed;
+      top: 20px;
+      background: #ffb3c6;
+      color: #660033;
+      padding: 12px 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      display: none;
+      font-weight: bold;
+      animation: aparecer 0.3s ease;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .admin-panel {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .admin-panel input {
+      width: 150px;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+
+    .admin-panel button {
+      background-color: #b12b6c;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      margin-left: 5px;
+    }
+
+    .admin-panel button:hover {
+      background-color: #8c2456;
+    }
+  </style>
+</head>
+<body>
+  <h1>💖 Agenda tu cita estética 💖</h1>
+
+  <form id="agendaForm">
+    <input type="text" id="nombre" placeholder="Tu nombre" required />
+    <input type="tel" id="telefono" placeholder="Teléfono" required />
+    <select id="procedimiento" required>
+      <option value="">Selecciona un procedimiento</option>
+      <option>Disminución de papada</option>
+      <option>Masajes post operatorios</option>
+      <option>Tratamientos reductores</option>
+      <option>Tratamientos reafirmantes</option>
+      <option>Aumento de glúteos</option>
+      <option>Tratamientos de celulitis</option>
+      <option>Tratamiento de flacidez</option>
+      <option>Plasma</option>
+      <option>Enzimas</option>
+      <option>Lipoláser</option>
+      <option>Cavitación</option>
+    </select>
+    <input type="datetime-local" id="fecha" required />
+    <button type="submit">Agendar cita</button>
+  </form>
+
+  <div class="admin-panel">
+    <input type="password" id="claveAdmin" placeholder="Clave admin 🔒" />
+    <button id="btnLoginAdmin">Entrar</button>
+    <button id="btnSalirAdmin" style="display:none;">Salir</button>
+  </div>
+
+  <div class="citas" id="listaCitas"></div>
+
+  <div class="mensaje" id="mensaje"></div>
+
+  <script>
+    const form = document.getElementById("agendaForm");
+    const lista = document.getElementById("listaCitas");
+    const mensaje = document.getElementById("mensaje");
+    const btnLoginAdmin = document.getElementById("btnLoginAdmin");
+    const btnSalirAdmin = document.getElementById("btnSalirAdmin");
+    const claveAdminInput = document.getElementById("claveAdmin");
+
+    const CLAVE_ADMIN = "admin123"; // 🔑 puedes cambiar esta clave
+
+    let esAdmin = false;
+
+    function mostrarMensaje(texto) {
+      mensaje.innerText = texto;
+      mensaje.style.display = "block";
+      setTimeout(() => mensaje.style.display = "none", 3000);
+    }
+
+    function actualizarBotones() {
+      const botones = document.querySelectorAll(".eliminar");
+      botones.forEach(btn => {
+        btn.style.display = esAdmin ? "inline-block" : "none";
+      });
+    }
+
+    btnLoginAdmin.addEventListener("click", () => {
+      const clave = claveAdminInput.value;
+      if (clave === CLAVE_ADMIN) {
+        esAdmin = true;
+        mostrarMensaje("🔓 Modo administrador activado.");
+        actualizarBotones();
+        btnLoginAdmin.style.display = "none";
+        btnSalirAdmin.style.display = "inline-block";
+        claveAdminInput.value = "";
+      } else {
+        mostrarMensaje("❌ Clave incorrecta.");
+      }
+    });
+
+    btnSalirAdmin.addEventListener("click", () => {
+      esAdmin = false;
+      mostrarMensaje("🔒 Modo administrador cerrado.");
+      actualizarBotones();
+      btnLoginAdmin.style.display = "inline-block";
+      btnSalirAdmin.style.display = "none";
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const nombre = document.getElementById("nombre").value;
+      const telefono = document.getElementById("telefono").value;
+      const procedimiento = document.getElementById("procedimiento").value;
+      const fecha = new Date(document.getElementById("fecha").value);
+
+      if (!nombre || !telefono || !procedimiento || isNaN(fecha)) {
+        mostrarMensaje("Por favor completa todos los campos correctamente.");
+        return;
+      }
+
+      const hora = fecha.getHours();
+      if (hora < 7 || (hora === 19 && fecha.getMinutes() > 30) || hora > 19) {
+        mostrarMensaje("Solo puedes agendar entre 7:30 a.m. y 7:30 p.m. 🕐");
+        return;
+      }
+
+      const div = document.createElement("div");
+      div.classList.add("cita");
+      div.innerHTML = `
+        <span><b>${nombre}</b> (${telefono})<br>${procedimiento}<br>${fecha.toLocaleString()}</span>
+        <button class="eliminar">Eliminar</button>
+      `;
+
+      const eliminarBtn = div.querySelector(".eliminar");
+      eliminarBtn.addEventListener("click", () => {
+        if (esAdmin) {
+          div.remove();
+          mostrarMensaje("🗑️ Cita eliminada correctamente.");
+        } else {
+          mostrarMensaje("Solo la administradora puede eliminar citas.");
+        }
+      });
+
+      lista.appendChild(div);
+      actualizarBotones();
+      form.reset();
+      mostrarMensaje("✅ Cita agendada correctamente.");
+    });
+  </script>
+</body>
+</html>
